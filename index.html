@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>FAKE SMS POD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Roboto', sans-serif; background: #0f0f0f; margin: 0; padding: 20px; }
+        .hidden-template { display: none; position: absolute; top: -9999px; left: -9999px; width: 360px; }
+        .square-frame { border-radius: 0px !important; }
+        .progress-bar { transition: width 0.3s ease; }
+        .upload-area { border: 2px dashed #4b5563; transition: all 0.2s; border-radius: 1rem; padding: 1.25rem; text-align: center; }
+        .upload-area:hover { border-color: #10b981; background-color: #1f2937; }
+        .btn { transition: all 0.2s; cursor: pointer; }
+        .status-bar { height: 44px; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; background-color: #141414; color: #e0e0e0; font-size: 14px; font-weight: 500; }
+        .status-right { display: flex; align-items: center; gap: 6px; }
+        .signal-bars { display: flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+        .signal-bar { width: 3px; background-color: white; border-radius: 0.5px; }
+        .wifi-icon, .battery-icon { width: 16px; height: 16px; }
+        .nav-bar { height: 34px; display: flex; justify-content: space-around; align-items: center; padding: 0 32px; opacity: 0.4; }
+        .nav-dots { display: flex; flex-direction: column; gap: 2px; width: 18px; }
+        .nav-dot { height: 2px; background-color: white; border-radius: 1px; }
+        .nav-circle { width: 16px; height: 16px; border: 1px solid white; border-radius: 50%; }
+        .nav-triangle { font-size: 14px; font-weight: bold; color: white; }
+        .contact-icon-button {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #2d3830;
+            border-radius: 9999px;
+            width: 76px;
+            height: 54px;
+            color: #c4eed0;
+        }
+        .contact-menu-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            background-color: #202124;
+            border-radius: 1.25rem;
+        }
+        .avatar-circle { box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        .bubble-text { word-break: break-word; white-space: normal; }
+        .input-bar {
+            background-color: #202124;
+            border-radius: 24px;
+            height: 44px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+        .input-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            color: #9aa0a6;
+        }
+        .attach-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1px solid #5e6770;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            line-height: 1;
+            color: #e0e0e0;
+            flex-shrink: 0;
+        }
+        .input-placeholder {
+            font-size: 15px;
+            font-weight: 400;
+            color: #9aa0a6;
+            flex: 1;
+            line-height: 44px;
+        }
+        .emoji-btn {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+        <div class="bg-gray-800/90 backdrop-blur-sm p-6 rounded-2xl shadow-2xl border border-gray-700">
+            <h1 class="text-2xl font-bold text-green-400 mb-2 flex items-center gap-2">
+                <span class="material-icons">inventory_2</span> FAKE SMS POD
+            </h1>
+            <p class="text-gray-400 text-sm mb-6">Upload Excel + Upload gambar WA Terblokir → Generate SMS (bubble per scan, jam random 06:00-17:59) & Kontak (warna avatar sama) → Gabung HORIZONTAL → ZIP</p>
+            <div class="space-y-5">
+                <div class="upload-area">
+                    <input type="file" id="excelInput" accept=".xlsx, .xls" class="hidden" />
+                    <button id="uploadExcelBtn" class="btn bg-green-600 hover:bg-green-500 text-white px-5 py-2 rounded-lg font-bold shadow flex items-center justify-center gap-2 mx-auto">
+                        <span class="material-icons">upload_file</span> Pilih File Excel
+                    </button>
+                    <p id="fileName" class="text-sm text-gray-400 mt-2"></p>
+                </div>
+                <div class="upload-area">
+                    <input type="file" id="waImageInput" accept="image/png, image/jpeg, image/jpg" class="hidden" />
+                    <button id="uploadWaBtn" class="btn bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg font-bold shadow flex items-center justify-center gap-2 mx-auto">
+                        <span class="material-icons">image</span> Upload Gambar WA Terblokir
+                    </button>
+                    <p id="waFileName" class="text-sm text-gray-400 mt-2"></p>
+                    <div id="waPreview" class="mt-3 hidden justify-center"><img id="waPreviewImg" class="h-20 rounded border border-gray-600"></div>
+                </div>
+                <button id="startBtn" class="btn bg-purple-600 hover:bg-purple-500 text-white w-full py-2 rounded-lg font-bold shadow flex items-center justify-center gap-2">
+                    <span class="material-icons">play_arrow</span> Mulai Generate
+                </button>
+                <div id="progressContainer" class="hidden space-y-2">
+                    <div class="flex justify-between text-sm text-gray-300"><span>Proses Generate Gambar</span><span id="progressPercent">0%</span></div>
+                    <div class="w-full bg-gray-700 rounded-full h-2"><div id="progressBar" class="progress-bar bg-green-500 h-2 rounded-full" style="width:0%"></div></div>
+                    <p id="progressStatus" class="text-xs text-gray-400">Memulai...</p>
+                </div>
+                <div id="resultArea" class="hidden mt-4 p-4 bg-gray-900 rounded-xl">
+                    <a id="downloadZipBtn" class="btn bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg inline-flex items-center gap-2 font-bold"> <span class="material-icons">download</span> Unduh ZIP</a>
+                    <p class="text-xs text-gray-400 mt-2">File ZIP berisi 1 gambar horizontal per resi.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="smsTemplate" class="hidden-template square-frame bg-[#141414] w-[360px] overflow-hidden flex flex-col">
+        <div class="status-bar">
+            <div class="smsTimeView">20.21</div>
+            <div class="status-right">
+                <span class="netSpeedView text-[10px] font-mono">3,42 KB/s</span>
+                <div class="signal-bars"><div class="signal-bar h-[30%]"></div><div class="signal-bar h-[50%]"></div><div class="signal-bar h-[75%]"></div><div class="signal-bar h-[100%]"></div></div>
+                <svg class="wifi-icon text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 17.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5-1.5-.67-1.5-1.5.67-1.5 1.5-1.5zM12 7c-2.76 0-5.25 1.11-7.05 2.92l1.41 1.41C7.79 9.89 9.81 9 12 9s4.21.89 5.64 2.33l1.41-1.41C17.25 8.11 14.76 7 12 7zm0-4c-4.42 0-8.33 1.79-11.17 4.69l1.41 1.41C4.78 8.1 8.1 6 12 6s7.22 2.1 9.76 4.1l1.41-1.41C20.33 4.79 16.42 3 12 3z"/></svg>
+                <div class="border border-white/90 w-[22px] h-[11px] rounded-[2px] p-[1px] flex items-center"><div class="batteryBarView h-full bg-white rounded-[0.5px] w-[90%]"></div></div>
+            </div>
+        </div>
+        <div class="flex items-center justify-between px-3 py-2 bg-[#141414]">
+            <div class="flex items-center space-x-2">
+                <span class="material-icons text-gray-200">arrow_back</span>
+                <div class="w-9 h-9 rounded-full flex items-end justify-center targetAvatar avatar-circle"><svg class="w-[70%] h-auto mb-[-1px]" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
+                <div class="smsPhoneView text-[16.5px] text-gray-200">0857-0540-2153</div>
+            </div>
+            <div class="flex space-x-4 text-gray-200">
+                <svg class="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+            </div>
+        </div>
+        <div class="smsChatContainer flex-1 overflow-y-auto px-3.5 py-1 flex flex-col space-y-3 custom-scroll bg-[#141414]"></div>
+        <div class="px-3 py-2.5 bg-[#141414] flex items-center">
+            <div class="input-bar">
+                <div class="input-left">
+                    <div class="attach-btn">+</div>
+                    <span class="input-placeholder">Pesan teks</span>
+                    <svg class="emoji-btn" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 14.5c1.5 1.5 4.5 1.5 6 0"/><circle cx="9.5" cy="9.5" r="1.2" fill="currentColor"/><circle cx="14.5" cy="9.5" r="1.2" fill="currentColor"/></svg>
+                </div>
+            </div>
+        </div>
+        <div class="nav-bar"><div class="nav-dots"><div class="nav-dot"></div><div class="nav-dot"></div><div class="nav-dot"></div></div><div class="nav-circle"></div><div class="nav-triangle">◁</div></div>
+    </div>
+
+    <div id="contactTemplate" class="hidden-template square-frame bg-[#141414] w-[360px] overflow-hidden flex flex-col">
+        <div class="status-bar">
+            <div class="contactTimeView">20.21</div>
+            <div class="status-right">
+                <span class="netSpeedView text-[10px] font-mono">3,42 KB/s</span>
+                <div class="signal-bars"><div class="signal-bar h-[30%]"></div><div class="signal-bar h-[50%]"></div><div class="signal-bar h-[75%]"></div><div class="signal-bar h-[100%]"></div></div>
+                <svg class="wifi-icon text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 17.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5-1.5-.67-1.5-1.5.67-1.5 1.5-1.5zM12 7c-2.76 0-5.25 1.11-7.05 2.92l1.41 1.41C7.79 9.89 9.81 9 12 9s4.21.89 5.64 2.33l1.41-1.41C17.25 8.11 14.76 7 12 7zm0-4c-4.42 0-8.33 1.79-11.17 4.69l1.41 1.41C4.78 8.1 8.1 6 12 6s7.22 2.1 9.76 4.1l1.41-1.41C20.33 4.79 16.42 3 12 3z"/></svg>
+                <div class="border border-white/90 w-[22px] h-[11px] rounded-[2px] p-[1px] flex items-center"><div class="batteryBarView h-full bg-white rounded-[0.5px] w-[90%]"></div></div>
+            </div>
+        </div>
+        <div class="flex items-center p-3"><span class="material-icons text-gray-200">arrow_back</span></div>
+        <div class="flex flex-col items-center px-6 pt-3 pb-6">
+            <div class="w-[98px] h-[98px] rounded-full flex items-end justify-center targetAvatar avatar-circle shadow-md mb-4"><svg class="w-[70%] h-auto mb-[-1px]" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
+            <div class="contactPhoneView text-[25px] text-gray-100 font-normal mb-6">0857-0540-2153</div>
+            <div class="flex space-x-3.5 w-full justify-center">
+                <div class="flex flex-col items-center"><div class="contact-icon-button"><span class="material-icons text-[22px]">phone</span></div><span class="text-[11.5px] text-gray-300 mt-2">Telepon</span></div>
+                <div class="flex flex-col items-center"><div class="contact-icon-button"><span class="material-icons text-[22px]">videocam</span></div><span class="text-[11.5px] text-gray-300 mt-2">Video</span></div>
+                <div class="flex flex-col items-center"><div class="contact-icon-button"><span class="material-icons text-[22px]">person_add</span></div><span class="text-[11.5px] text-gray-300 mt-2">Tambahkan</span></div>
+                <div class="flex flex-col items-center"><div class="contact-icon-button"><span class="material-icons text-[22px]">search</span></div><span class="text-[11.5px] text-gray-300 mt-2">Telusuri</span></div>
+            </div>
+        </div>
+        <div class="flex-1 overflow-y-auto px-4 pb-4 flex flex-col space-y-2.5">
+            <div class="contact-menu-item h-[54px]"><div class="flex items-center space-x-4"><span class="material-icons text-gray-400">history_toggle_off</span><span>Tunda chat</span></div></div>
+            <div class="contact-menu-item h-[54px]"><div class="flex items-center space-x-4"><span class="material-icons text-gray-400">notifications_none</span><span>Notifikasi</span></div></div>
+            <div class="contact-menu-item h-[54px]"><div class="flex items-center space-x-4"><span class="material-icons text-gray-400">archive</span><span>Arsipkan</span></div></div>
+            <div class="contact-menu-item h-[54px] text-[#F28B82]"><div class="flex items-center space-x-4"><span class="material-icons">block</span><span>Blokir & laporkan spam</span></div></div>
+            <div class="p-4 bg-[#202124] rounded-2xl space-y-4">
+                <div class="flex justify-between"><span>1 orang lainnya</span><span class="text-[#A8DAB5] flex items-center gap-1"><span class="material-icons text-base">group_add</span>Buat grup</span></div>
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center space-x-3.5">
+                        <div class="w-9 h-9 rounded-full flex items-end justify-center targetAvatar avatar-circle scale-95"><svg class="w-[70%] h-auto" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
+                        <div><div class="contactGroupNameView text-gray-200">0857-0540-2153</div><div class="contactStatusView text-[12px] text-gray-400">Ponsel</div></div>
+                    </div>
+                    <span class="material-icons text-gray-400">more_vert</span>
+                </div>
+            </div>
+        </div>
+        <div class="nav-bar"><div class="nav-dots"><div class="nav-dot"></div><div class="nav-dot"></div><div class="nav-dot"></div></div><div class="nav-circle"></div><div class="nav-triangle">◁</div></div>
+    </div>
+
+    <script>
+        function cleanNominal(raw) { if (!raw) return 0; let str = String(raw).trim().replace(/rp\.?/gi,'').replace(/\./g,'').replace(/,/g,''); let n = parseFloat(str); return isNaN(n) ? 0 : n; }
+        function formatRupiah(n) { return isNaN(n) ? "0" : n.toLocaleString('id-ID'); }
+        const hariIndo = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+        const bulanIndo = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Ags","Sep","Okt","Nov","Des"];
+        function formatDateToDayMonth(d) { return `${hariIndo[d.getDay()]}, ${d.getDate()} ${bulanIndo[d.getMonth()]}`; }
+        function getRandomTime() { let h = Math.floor(Math.random()*(18-6)+6); let m = Math.floor(Math.random()*60); return `${String(h).padStart(2,'0')}.${String(m).padStart(2,'0')}`; }
+        
+        // --- PERBAIKAN LOGIKA PARSING TANGGAL ---
+        function parseDateFromExcel(val) {
+            if (val === undefined || val === null || val === "") return null;
+            
+            // 1. Jika val adalah angka mentah (Serial Number dari Excel). Ini yang paling akurat!
+            if (typeof val === 'number') {
+                // Selisih Epoch Excel (1 Jan 1900) dengan JS Date (1 Jan 1970) adalah ~25569 hari.
+                let utc_days = Math.floor(val - 25569);
+                let utc_value = utc_days * 86400 * 1000;
+                let d = new Date(utc_value);
+                
+                // Hasilkan local JS Date persis dengan Tanggal/Bulan/Tahun tanpa tergeser zona waktu (Timezone).
+                return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+            }
+            
+            // 2. Jika secara default ter-convert menjadi Date Object
+            if (val instanceof Date) { 
+                return new Date(val.getUTCFullYear(), val.getUTCMonth(), val.getUTCDate()); 
+            }
+            
+            // 3. Jika membaca sebagai teks (String)
+            if (typeof val === 'string') {
+                let s = val.trim();
+                let parts = s.split(/[\/\-\.]/);
+                if (parts.length === 3) {
+                    let a = parseInt(parts[0], 10);
+                    let b = parseInt(parts[1], 10);
+                    let c = parseInt(parts[2], 10);
+                    if (c < 100) c += 2000;
+                    
+                    if (c > 31) {
+                        let day = a, month = b - 1, year = c;
+                        if (a <= 12 && b > 12) { day = b; month = a - 1; }
+                        if (!isNaN(day) && !isNaN(month) && !isNaN(year)) return new Date(year, month, day);
+                    } else if (a > 31) {
+                        if (!isNaN(a) && !isNaN(b) && !isNaN(c)) return new Date(a, b - 1, c);
+                    }
+                }
+                let d = new Date(s);
+                if (!isNaN(d.getTime())) { d.setHours(0,0,0,0); return d; }
+            }
+            return null;
+        }
+        const colorsList = ["#4AB3E2","#5cbae6","#b6a2de","#2ec7c9","#34a853","#f5994e","#e65151"];
+        
+        function renderSMSClone(tmpl, row, scanDates, avatarColor) {
+            let phone = row.noHp, nama = row.nama, resi = row.resi, alamat = row.alamat, nominal = row.nominal;
+            let msg = `Halo Kak【${nama}】,\n\nSaya dari J&T Express, Mau konfirmasi paket COD dengan nomor resi【${resi}】ke alamat:\n【${alamat}】\n\nTotalnya Rp【${formatRupiah(nominal)}】\nMohon konfirmasinya ya, apakah benar pesanan ini milik Kakak?\n\nTerima kasih`.replace(/\n/g,'<br>');
+            let container = tmpl.querySelector('.smsChatContainer');
+            container.innerHTML = '';
+            let valid = scanDates.filter(d => d !== null);
+            if (valid.length === 0) {
+                let def = new Date(); def.setHours(0,0,0,0);
+                let ts = `${formatDateToDayMonth(def)} • ${getRandomTime()}`;
+                container.innerHTML = `<div class="flex flex-col space-y-1 pt-1 w-full"><div class="text-center my-1"><span class="text-[10.5px] text-[#9aa0a6]">${escapeHtml(ts)}</span></div><div class="bg-[#59E375] text-black rounded-[23px] px-4 py-3.5 max-w-[85%] self-end text-[14.2px] leading-[1.45] font-normal text-left mb-1 shadow-sm bubble-text">${msg}</div></div>`;
+            } else {
+                for (let d of valid) {
+                    let ts = `${formatDateToDayMonth(d)} • ${getRandomTime()}`;
+                    container.innerHTML += `<div class="flex flex-col space-y-1 pt-1 w-full"><div class="text-center my-1"><span class="text-[10.5px] text-[#9aa0a6]">${escapeHtml(ts)}</span></div><div class="bg-[#59E375] text-black rounded-[23px] px-4 py-3.5 max-w-[85%] self-end text-[14.2px] leading-[1.45] font-normal text-left mb-1 shadow-sm bubble-text">${msg}</div></div>`;
+                }
+            }
+            tmpl.querySelector('.smsPhoneView').innerText = phone;
+            tmpl.querySelectorAll('.targetAvatar').forEach(av => av.style.backgroundColor = avatarColor);
+            let now = new Date();
+            tmpl.querySelector('.smsTimeView').innerText = `${String(now.getHours()).padStart(2,'0')}.${String(now.getMinutes()).padStart(2,'0')}`;
+            let batt = Math.floor(Math.random() * 31) + 70;
+            tmpl.querySelectorAll('.batteryBarView').forEach(el => el.style.width = `${batt}%`);
+            tmpl.querySelectorAll('.netSpeedView').forEach(el => el.innerText = ["3,42 KB/s","1,25 MB/s","84,1 KB/s"][Math.floor(Math.random()*3)]);
+        }
+        function renderContactClone(tmpl, row, status, avatarColor) {
+            let phone = row.noHp;
+            tmpl.querySelector('.contactPhoneView').innerText = phone;
+            tmpl.querySelector('.contactGroupNameView').innerText = phone;
+            tmpl.querySelector('.contactStatusView').innerText = status;
+            tmpl.querySelectorAll('.targetAvatar').forEach(av => av.style.backgroundColor = avatarColor);
+            let now = new Date();
+            tmpl.querySelector('.contactTimeView').innerText = `${String(now.getHours()).padStart(2,'0')}.${String(now.getMinutes()).padStart(2,'0')}`;
+            let batt = Math.floor(Math.random() * 31) + 70;
+            tmpl.querySelectorAll('.batteryBarView').forEach(el => el.style.width = `${batt}%`);
+            tmpl.querySelectorAll('.netSpeedView').forEach(el => el.innerText = ["3,42 KB/s","1,25 MB/s","84,1 KB/s"][Math.floor(Math.random()*3)]);
+        }
+        function escapeHtml(s) { return s.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+        
+        async function captureElement(el) {
+            el.style.width = '360px'; el.style.height = 'auto'; el.style.overflow = 'visible';
+            el.querySelectorAll('.overflow-y-auto').forEach(e => { e.style.overflow = 'visible'; e.style.height = 'auto'; });
+            await new Promise(r => setTimeout(r, 60));
+            return await html2canvas(el, { backgroundColor: '#141414', scale: 3, logging: false, windowWidth: 360, windowHeight: el.scrollHeight });
+        }
+        async function mergeHorizontal(img1, img2, img3) {
+            let maxH = Math.max(img1.height, img2.height, img3.height);
+            let totalW = img1.width + img2.width + img3.width;
+            let c = document.createElement('canvas'); c.width = totalW; c.height = maxH;
+            let ctx = c.getContext('2d'); ctx.fillStyle = '#141414'; ctx.fillRect(0, 0, totalW, maxH);
+            ctx.drawImage(img1, 0, 0); ctx.drawImage(img2, img1.width, 0); ctx.drawImage(img3, img1.width + img2.width, 0);
+            return c.toDataURL('image/png');
+        }
+        
+        // --- PERBAIKAN PEMBACAAN EXCEL ---
+        function readExcel(file) {
+            return new Promise((res, rej) => {
+                let reader = new FileReader();
+                reader.onload = e => {
+                    let data = new Uint8Array(e.target.result);
+                    // PENTING: cellDates: false wajib di-set agar tanggal dibaca secara absolut tanpa dirusak timezone browser
+                    let wb = XLSX.read(data, { type: 'array', cellDates: false });
+                    let sheet = wb.Sheets[wb.SheetNames[0]];
+                    let rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+                    res(rows);
+                };
+                reader.onerror = rej;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        let excelRows = [], waBlob = null, waUrl = null;
+        const excelInput = document.getElementById('excelInput'), waInput = document.getElementById('waImageInput');
+        const uploadExcel = document.getElementById('uploadExcelBtn'), uploadWa = document.getElementById('uploadWaBtn'), start = document.getElementById('startBtn');
+        const fileNameSpan = document.getElementById('fileName'), waFileNameSpan = document.getElementById('waFileName'), waPreviewDiv = document.getElementById('waPreview'), waPreviewImg = document.getElementById('waPreviewImg');
+        const progressContainer = document.getElementById('progressContainer'), resultArea = document.getElementById('resultArea'), downloadZip = document.getElementById('downloadZipBtn');
+        const progressBar = document.getElementById('progressBar'), progressPercent = document.getElementById('progressPercent'), progressStatus = document.getElementById('progressStatus');
+        
+        uploadExcel.addEventListener('click', () => excelInput.click());
+        uploadWa.addEventListener('click', () => waInput.click());
+        
+        excelInput.addEventListener('change', async (e) => {
+            let file = e.target.files[0];
+            if (!file) return;
+            fileNameSpan.innerText = file.name;
+            let data = await readExcel(file);
+            if (!data.length) { alert("File kosong"); return; }
+            let headers = data[0].map(h => String(h || "").toLowerCase());
+            const findIndex = (keywords) => headers.findIndex(h => keywords.some(kw => h.includes(kw)));
+            let idxResi = findIndex(['resi']);
+            let idxNama = findIndex(['nama', 'name']);
+            let idxNoHp = findIndex(['no hp', 'nomor', 'phone', 'no hp']);
+            let idxAlamat = findIndex(['alamat']);
+            let idxNominal = findIndex(['nominal', 'cod']);
+            
+            let scanIndices = [];
+            for (let i = 1; i <= 3; i++) {
+                let idx = headers.findIndex(h => h.includes('scan') && h.includes(i.toString()));
+                if (idx !== -1) scanIndices.push(idx);
+            }
+            if (scanIndices.length < 3 && idxNominal !== -1) {
+                let start = idxNominal + 1;
+                for (let i = start; i < Math.min(start + 3, headers.length); i++) {
+                    if (!scanIndices.includes(i)) scanIndices.push(i);
+                }
+            }
+            while (scanIndices.length < 3) scanIndices.push(-1);
+            
+            if (idxResi === -1 || idxNama === -1 || idxNoHp === -1 || idxAlamat === -1 || idxNominal === -1) {
+                alert("Header tidak lengkap. Pastikan ada kolom: Resi, Nama, No HP, Alamat, Nominal COD");
+                return;
+            }
+            excelRows = [];
+            for (let i = 1; i < data.length; i++) {
+                let row = data[i];
+                if (!row[idxResi] || !row[idxNama]) continue;
+                let scans = [];
+                for (let j = 0; j < 3; j++) {
+                    let idxScan = scanIndices[j];
+                    if (idxScan !== -1 && row[idxScan] !== undefined && row[idxScan] !== null && row[idxScan] !== "") {
+                        let date = parseDateFromExcel(row[idxScan]);
+                        if (date) scans.push(date);
+                    }
+                }
+                let rawNom = row[idxNominal] !== undefined ? String(row[idxNominal]).trim() : "0";
+                excelRows.push({
+                    resi: String(row[idxResi]).trim(),
+                    nama: String(row[idxNama]).trim(),
+                    noHp: String(row[idxNoHp]).trim(),
+                    alamat: String(row[idxAlamat]).trim(),
+                    nominal: cleanNominal(rawNom),
+                    scans: scans
+                });
+            }
+            if (!excelRows.length) alert("Tidak ada data valid");
+            else alert(`Berhasil membaca ${excelRows.length} data. Jumlah bubble per resi: ${excelRows[0].scans.length} (maks 3).`);
+        });
+        
+        waInput.addEventListener('change', (e) => {
+            let file = e.target.files[0];
+            if (!file) return;
+            waFileNameSpan.innerText = file.name;
+            let fr = new FileReader();
+            fr.onload = ev => { waUrl = ev.target.result; waPreviewImg.src = waUrl; waPreviewDiv.classList.remove('hidden'); fetch(waUrl).then(r => r.blob()).then(b => waBlob = b); };
+            fr.readAsDataURL(file);
+        });
+        
+        start.addEventListener('click', async () => {
+            if (!excelRows.length) { alert("Upload Excel dulu"); return; }
+            if (!waBlob) { alert("Upload gambar WA dulu"); return; }
+            let waImg = await new Promise(r => { let i = new Image(); i.onload = () => r(i); i.src = waUrl; });
+            let total = excelRows.length, processed = 0;
+            progressContainer.classList.remove('hidden'); resultArea.classList.add('hidden');
+            progressBar.style.width = '0%'; progressPercent.innerText = '0%';
+            progressStatus.innerText = `Memproses 0 dari ${total}...`;
+            let zip = new JSZip();
+            let smsTmpl = document.getElementById('smsTemplate'), contactTmpl = document.getElementById('contactTemplate');
+            for (let row of excelRows) {
+                let color = colorsList[Math.floor(Math.random() * colorsList.length)];
+                let sms = smsTmpl.cloneNode(true); sms.classList.remove('hidden-template'); sms.style.display = 'flex'; sms.style.position = 'absolute'; sms.style.top = '-9999px'; sms.style.left = '-9999px'; document.body.appendChild(sms);
+                let contact = contactTmpl.cloneNode(true); contact.classList.remove('hidden-template'); contact.style.display = 'flex'; contact.style.position = 'absolute'; contact.style.top = '-9999px'; contact.style.left = '-9999px'; document.body.appendChild(contact);
+                renderSMSClone(sms, row, row.scans, color);
+                renderContactClone(contact, row, "Ponsel", color);
+                let smsCanvas = await captureElement(sms), contactCanvas = await captureElement(contact);
+                let waCanvas = document.createElement('canvas'); waCanvas.width = waImg.width; waCanvas.height = waImg.height; waCanvas.getContext('2d').drawImage(waImg, 0, 0);
+                let merged = await mergeHorizontal(smsCanvas, contactCanvas, waCanvas);
+                let blob = await (await fetch(merged)).blob();
+                zip.file(`${row.resi}.png`, blob);
+                document.body.removeChild(sms); document.body.removeChild(contact);
+                processed++;
+                let pct = Math.round(processed/total*100);
+                progressBar.style.width = `${pct}%`; progressPercent.innerText = `${pct}%`;
+                progressStatus.innerText = `Memproses ${processed}/${total} - ${row.resi} (${row.scans.length} bubble)`;
+                await new Promise(r => setTimeout(r, 15));
+            }
+            resultArea.classList.remove('hidden');
+            progressStatus.innerText = `Selesai! ${total} gambar siap.`;
+            downloadZip.onclick = () => { zip.generateAsync({type:"blob"}).then(c => { let a = document.createElement('a'); a.href = URL.createObjectURL(c); a.download = "POD ANDA SUDAH SIAP.zip"; a.click(); URL.revokeObjectURL(a.href); }); };
+        });
+    </script>
+</body>
+</html>
